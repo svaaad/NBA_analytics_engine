@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Predict | Game Analysis</title>
+    <meta name="description" content="AI-powered win probability and advanced analytics for this NBA matchup.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ── Game detail page ── */
+        .game-hero {
+            padding: 9rem 4rem 4rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--muted);
+            text-decoration: none;
+            margin-bottom: 3rem;
+            transition: color 0.3s;
+        }
+        .back-link:hover { color: var(--accent); }
+        .back-link::before { content: '←'; font-size: 1rem; }
+
+        .matchup-header {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .mh-team {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .mh-team.right { text-align: right; }
+
+        .mh-abbr {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(56px, 8vw, 110px);
+            line-height: 0.85;
+            letter-spacing: -2px;
+        }
+
+        .mh-role {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .mh-at {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .mh-at-ring {
+            width: 56px; height: 56px;
+            border-radius: 50%;
+            background: #120f0b;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue'; font-size: 1.8rem; color: #4a3820;
+        }
+
+        .mh-date {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: #444;
+        }
+
+        /* ── Loading spinner ── */
+        .spinner-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6rem 0;
+        }
+
+        .spinner {
+            width: 40px; height: 40px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Prediction result card ── */
+        .result-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem 3rem;
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--accent2), var(--accent));
+        }
+
+        .result-eyebrow {
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .result-winner {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(52px, 7vw, 100px);
+            line-height: 0.88;
+            letter-spacing: -2px;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, #fff 40%, #555);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .prob-track {
+            height: 4px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 2px; overflow: hidden;
+            margin-bottom: 0.75rem;
+        }
+
+        .prob-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, var(--accent2), var(--accent));
+            border-radius: 2px;
+            transition: width 1.4s cubic-bezier(0.16,1,0.3,1);
+        }
+
+        .prob-labels {
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .prob-end {
+            font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; color: var(--muted);
+        }
+
+        .prob-center {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.2rem; color: var(--accent);
+            letter-spacing: 2px;
+            text-shadow: 0 0 24px rgba(200,149,42,0.55);
+        }
+
+        /* ── Confidence badge ── */
+        .confidence-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .confidence-badge.high   { background: rgba(200,149,42,0.15); color: var(--accent); }
+        .confidence-badge.medium { background: rgba(59,130,246,0.12);  color: var(--accent2); }
+        .confidence-badge.low    { background: rgba(255,255,255,0.05); color: #5a6a8a; }
+
+        .confidence-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: currentColor;
+            animation: pulse-dot 1.6s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.4; transform: scale(0.7); }
+        }
+
+        /* ── KPI (reuses home styles, add header) ── */
+        .kpi-header {
+            display: grid;
+            grid-template-columns: 1fr 160px 1fr;
+            gap: 1.5rem;
+            padding-bottom: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .kpi-team-hdr {
+            font-size: 0.7rem; font-weight: 800; letter-spacing: 2px;
+            text-transform: uppercase; color: #444;
+        }
+
+        .kpi-team-hdr.left  { text-align: right; }
+        .kpi-team-hdr.right { text-align: left; }
+        .kpi-team-hdr.center { text-align: center; color: #333; }
+
+        /* ── Error state ── */
+        .error-card {
+            padding: 3rem 2rem;
+            text-align: center;
+            background: rgba(255,51,51,0.06);
+            border: 1px solid rgba(255,51,51,0.18);
+            border-radius: 12px;
+            color: #ff8888;
+        }
+
+        .error-card p { font-family: 'Outfit', sans-serif; font-size: 1rem; }
+
+        /* ── Head-to-head history ── */
+        .h2h-section {
+            margin-top: 4rem;
+        }
+
+        .h2h-record-row {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .h2h-record-card {
+            flex: 1;
+            min-width: 120px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            text-align: center;
+        }
+
+        .h2h-record-num {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3rem;
+            line-height: 1;
+            letter-spacing: 1px;
+        }
+
+        .h2h-record-num.win  { color: var(--accent2); text-shadow: 0 0 12px rgba(59,130,246,0.35); }
+        .h2h-record-num.loss { color: #2a3655; }
+        .h2h-record-num.pct  { color: var(--accent); font-size: 2.2rem; }
+
+        .h2h-record-lbl {
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-top: 0.25rem;
+        }
+
+        .h2h-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .h2h-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        .h2h-table th {
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 1rem 1.25rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            background: var(--panel);
+            white-space: nowrap;
+        }
+
+        .h2h-table td {
+            padding: 0.9rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--white);
+            white-space: nowrap;
+        }
+
+        .h2h-table tr:last-child td { border-bottom: none; }
+
+        .h2h-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+        .h2h-win-badge {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .h2h-win-badge.w { background: rgba(59,130,246,0.15); color: var(--accent2); }
+        .h2h-win-badge.l { background: rgba(230,57,70,0.12);  color: var(--accent); }
+
+        .h2h-score {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+        }
+
+        .h2h-score .winning-score { color: var(--white); }
+        .h2h-score .losing-score  { color: #2a3655; }
+
+        .h2h-season-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #3a4a6a;
+        }
+
+        .h2h-skeleton {
+            height: 52px;
+            background: linear-gradient(90deg, var(--panel) 25%, #1a2545 50%, var(--panel) 75%);
+            background-size: 200% 100%;
+            animation: h2hShimmer 1.4s infinite;
+            border-bottom: 1px solid var(--border);
+        }
+
+        @keyframes h2hShimmer {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .h2h-empty {
+            padding: 3rem 2rem;
+            text-align: center;
+            color: var(--muted);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 768px) {
+            .game-hero { padding: 7rem 2rem 3rem; }
+            .matchup-header { gap: 1rem; }
+            .result-card { padding: 1.75rem 1.5rem; }
+            .kpi-header { display: none; }
+            .h2h-record-row { gap: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <a href="/" class="nav-logo" style="text-decoration:none;">NBA<span>PREDICT</span></a>
+    </nav>
+
+    <main class="game-hero">
+        <a href="/upcoming" class="back-link" id="back-btn">Upcoming Games</a>
+
+        <!-- Matchup header — filled by JS -->
+        <div class="matchup-header reveal" id="matchup-header">
+            <div class="mh-team">
+                <div class="mh-abbr" id="away-abbr">—</div>
+                <div class="mh-role">Away</div>
+            </div>
+            <div class="mh-at">
+                <div class="mh-at-ring">@</div>
+                <div class="mh-date" id="game-date">—</div>
+            </div>
+            <div class="mh-team right">
+                <div class="mh-abbr" id="home-abbr">—</div>
+                <div class="mh-role">Home</div>
+            </div>
+        </div>
+
+        <!-- Loading spinner -->
+        <div class="spinner-wrap" id="spinner">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Result area (hidden until loaded) -->
+        <div id="result-area" style="display:none;">
+            <div class="section-label" style="margin-bottom:1.5rem;">PREDICTION OUTPUT</div>
+
+            <div class="result-card reveal">
+                <div class="result-eyebrow">Projected Winner</div>
+                <div class="result-winner" id="result-winner">—</div>
+                <div class="prob-track">
+                    <div class="prob-fill" id="prob-fill"></div>
+                </div>
+                <div class="prob-labels">
+                    <span class="prob-end" id="away-prob-lbl">—</span>
+                    <span class="prob-center" id="prob-center">—%</span>
+                    <span class="prob-end" id="home-prob-lbl">—</span>
+                </div>
+                <div class="confidence-badge" id="confidence-badge">
+                    <span class="confidence-dot"></span>
+                    <span id="confidence-text">—</span>
+                </div>
+            </div>
+
+            <div class="kpi-section reveal">
+                <div class="section-label" style="margin-bottom:1.5rem;">KEY PERFORMANCE INDICATORS <span style="color:#333;font-weight:400">— Last 10 Games</span></div>
+                <div class="kpi-header">
+                    <div class="kpi-team-hdr left" id="away-kpi-hdr">—</div>
+                    <div class="kpi-team-hdr center">Metric</div>
+                    <div class="kpi-team-hdr right" id="home-kpi-hdr">—</div>
+                </div>
+                <div id="stats-container"></div>
+            </div>
+        </div>
+
+        <!-- Error area -->
+        <div id="error-area" style="display:none;">
+            <div class="error-card">
+                <p id="error-msg">Could not load prediction.</p>
+            </div>
+        </div>
+
+        <!-- Head-to-head history -->
+        <div class="h2h-section reveal" id="h2h-section" style="display:none;">
+            <div class="section-label" style="margin-bottom:1.5rem;">HEAD TO HEAD <span style="color:#3a4a6a;font-weight:400">— Last 5 Seasons</span></div>
+
+            <div class="h2h-record-row" id="h2h-record-row" style="display:none;">
+                <div class="h2h-record-card">
+                    <div class="h2h-record-num win" id="h2h-wins">—</div>
+                    <div class="h2h-record-lbl" id="h2h-wins-lbl">Wins</div>
+                </div>
+                <div class="h2h-record-card">
+                    <div class="h2h-record-num loss" id="h2h-losses">—</div>
+                    <div class="h2h-record-lbl" id="h2h-losses-lbl">Losses</div>
+                </div>
+                <div class="h2h-record-card">
+                    <div class="h2h-record-num pct" id="h2h-pct">—</div>
+                    <div class="h2h-record-lbl">Win %</div>
+                </div>
+            </div>
+
+            <div class="h2h-table-wrap">
+                <table class="h2h-table" id="h2h-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Season</th>
+                            <th>Matchup</th>
+                            <th>Score</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="h2h-tbody">
+                        <!-- skeleton rows while loading -->
+                        <tr><td colspan="5" style="padding:0;"><div class="h2h-skeleton"></div></td></tr>
+                        <tr><td colspan="5" style="padding:0;"><div class="h2h-skeleton"></div></td></tr>
+                        <tr><td colspan="5" style="padding:0;"><div class="h2h-skeleton" style="opacity:0.5"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>NBA Predict Engine · Powered by XGBoost + Basketball-Reference</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+    (function() {
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 60);
+        });
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('in-view');
+                    if (e.target.classList.contains('kpi-row')) {
+                        const away = e.target.querySelector('.kpi-bar-away');
+                        const home = e.target.querySelector('.kpi-bar-home');
+                        if (away) away.style.width = away.dataset.target;
+                        if (home) home.style.width = home.dataset.target;
+                    }
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // Parse teams from URL: /game/<away>/<home>
+        const parts = window.location.pathname.split('/');
+        const awayTeam = decodeURIComponent(parts[2] || '');
+        const homeTeam = decodeURIComponent(parts[3] || '');
+
+        // Fill static headers immediately
+        document.getElementById('away-abbr').textContent = awayTeam || '—';
+        document.getElementById('home-abbr').textContent = homeTeam || '—';
+        document.getElementById('away-kpi-hdr').textContent = awayTeam;
+        document.getElementById('home-kpi-hdr').textContent = homeTeam;
+        document.title = `${awayTeam} @ ${homeTeam} | NBA Predict`;
+
+        const today = new Date();
+        document.getElementById('game-date').textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+        if (!awayTeam || !homeTeam) {
+            showError('Invalid game URL.');
+            return;
+        }
+
+        // Fetch prediction
+        fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ home_team: homeTeam, away_team: awayTeam })
+        })
+        .then(r => r.json().then(d => ({ ok: r.ok, data: d })))
+        .then(({ ok, data }) => {
+            if (!ok) throw new Error(data.error || 'Prediction failed');
+            renderResult(data);
+        })
+        .catch(err => showError(err.message));
+
+        function renderResult(data) {
+            document.getElementById('spinner').style.display = 'none';
+
+            const hProb = (data.prob_home_win * 100).toFixed(1);
+            const aProb = (100 - data.prob_home_win * 100).toFixed(1);
+            const winnerTeam = data.prediction === 'HOME WIN' ? homeTeam : awayTeam;
+            const winnerProb  = data.prediction === 'HOME WIN' ? parseFloat(hProb) : parseFloat(aProb);
+
+            document.getElementById('result-winner').textContent = winnerTeam;
+            document.getElementById('home-prob-lbl').textContent = `${homeTeam} ${hProb}%`;
+            document.getElementById('away-prob-lbl').textContent = `${awayTeam} ${aProb}%`;
+            document.getElementById('prob-center').textContent   = `${winnerProb.toFixed(1)}%`;
+
+            setTimeout(() => {
+                document.getElementById('prob-fill').style.width = `${hProb}%`;
+            }, 120);
+
+            // Confidence badge
+            const badge = document.getElementById('confidence-badge');
+            const confText = document.getElementById('confidence-text');
+            if (winnerProb >= 68) {
+                badge.className = 'confidence-badge high';
+                confText.textContent = 'High Confidence';
+            } else if (winnerProb >= 57) {
+                badge.className = 'confidence-badge medium';
+                confText.textContent = 'Moderate Confidence';
+            } else {
+                badge.className = 'confidence-badge low';
+                confText.textContent = 'Toss-Up';
+            }
+
+            // KPI rows
+            const container = document.getElementById('stats-container');
+            const metrics = [
+                ['PTS_ROLL',         'Points'],
+                ['AST_ROLL',         'Assists'],
+                ['REB_ROLL',         'Rebounds'],
+                ['FG_PCT_ROLL',      'FG %'],
+                ['OFF_RATING_ROLL',  'Off. Rating'],
+                ['DEF_RATING_ROLL',  'Def. Rating'],
+                ['PLUS_MINUS_ROLL',  '+/−'],
+                ['AST_TO_ROLL',      'AST / TO'],
+            ];
+
+            metrics.forEach(([key, label], i) => {
+                const h = typeof data.home_stats[key] === 'number' ? data.home_stats[key] : 0;
+                const a = typeof data.away_stats[key] === 'number' ? data.away_stats[key] : 0;
+
+                const total = Math.abs(h) + Math.abs(a);
+                const hPct  = total === 0 ? 50 : Math.round(Math.abs(h) / total * 100);
+                const aPct  = 100 - hPct;
+
+                let hClass = 'kpi-worse', aClass = 'kpi-worse';
+                if (h === a) { hClass = 'kpi-tie'; aClass = 'kpi-tie'; }
+                else if (key === 'DEF_RATING_ROLL') {
+                    hClass = h < a ? 'kpi-better' : 'kpi-worse';
+                    aClass = a < h ? 'kpi-better' : 'kpi-worse';
+                } else {
+                    hClass = h > a ? 'kpi-better' : 'kpi-worse';
+                    aClass = a > h ? 'kpi-better' : 'kpi-worse';
+                }
+
+                const fmt = (v, k) => k.includes('PCT') ? `${(v * 100).toFixed(1)}%` : v.toFixed(1);
+
+                const row = document.createElement('div');
+                row.className = 'kpi-row';
+                row.style.transitionDelay = `${i * 0.07}s`;
+                row.innerHTML = `
+                    <div class="kpi-val left ${aClass}">${fmt(a, key)}</div>
+                    <div class="kpi-label">${label}</div>
+                    <div class="kpi-val right ${hClass}">${fmt(h, key)}</div>
+                    <div style="grid-column:1/-1">
+                        <div class="kpi-bar-wrap">
+                            <div class="kpi-bar-away" data-target="${aPct}%" style="width:0%"></div>
+                            <div class="kpi-bar-home" data-target="${hPct}%" style="width:0%"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(row);
+                observer.observe(row);
+            });
+
+            const resultArea = document.getElementById('result-area');
+            resultArea.style.display = 'block';
+            resultArea.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        function showError(msg) {
+            document.getElementById('spinner').style.display = 'none';
+            document.getElementById('error-msg').textContent = msg;
+            document.getElementById('error-area').style.display = 'block';
+        }
+
+        /* ── Head-to-head history ── */
+        // Show the section immediately (with skeletons)
+        const h2hSection = document.getElementById('h2h-section');
+        h2hSection.style.display = 'block';
+        observer.observe(h2hSection);
+
+        fetch(`/api/h2h/${encodeURIComponent(awayTeam)}/${encodeURIComponent(homeTeam)}`)
+            .then(r => r.json())
+            .then(data => renderH2H(data))
+            .catch(() => renderH2HError());
+
+        function renderH2H(data) {
+            const tbody = document.getElementById('h2h-tbody');
+
+            if (!data.games || data.games.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5"><div class="h2h-empty">No head-to-head games found in the past 5 seasons.</div></td></tr>`;
+                return;
+            }
+
+            // Compute record from awayTeam perspective (team1)
+            let wins = 0, losses = 0;
+            data.games.forEach(g => {
+                if (g.winner === awayTeam) wins++;
+                else if (g.winner === homeTeam) losses++;
+            });
+            const total = wins + losses;
+            const pct = total > 0 ? ((wins / total) * 100).toFixed(0) + '%' : '—';
+
+            document.getElementById('h2h-wins').textContent   = wins;
+            document.getElementById('h2h-losses').textContent = losses;
+            document.getElementById('h2h-pct').textContent    = pct;
+            document.getElementById('h2h-wins-lbl').textContent   = `${awayTeam} Wins`;
+            document.getElementById('h2h-losses-lbl').textContent = `${homeTeam} Wins`;
+            document.getElementById('h2h-record-row').style.display = 'flex';
+
+            tbody.innerHTML = data.games.map(g => {
+                const awayWon = g.winner === g.away;
+                const homeWon = g.winner === g.home;
+                const t1Won   = g.winner === awayTeam;
+
+                const awayScoreHtml = awayWon
+                    ? `<span class="winning-score">${g.away_score ?? '—'}</span>`
+                    : `<span class="losing-score">${g.away_score ?? '—'}</span>`;
+                const homeScoreHtml = homeWon
+                    ? `<span class="winning-score">${g.home_score ?? '—'}</span>`
+                    : `<span class="losing-score">${g.home_score ?? '—'}</span>`;
+
+                const resultBadge = g.winner
+                    ? `<span class="h2h-win-badge ${t1Won ? 'w' : 'l'}">${t1Won ? `${awayTeam} Win` : `${homeTeam} Win`}</span>`
+                    : '—';
+
+                return `<tr>
+                    <td>${g.date}</td>
+                    <td><span class="h2h-season-badge">${g.season}</span></td>
+                    <td>${g.away} @ ${g.home}</td>
+                    <td><span class="h2h-score">${awayScoreHtml} – ${homeScoreHtml}</span></td>
+                    <td>${resultBadge}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderH2HError() {
+            document.getElementById('h2h-tbody').innerHTML =
+                `<tr><td colspan="5"><div class="h2h-empty">Could not load head-to-head history.</div></td></tr>`;
+        }
+    })();
+    </script>
+</body>
+</html>

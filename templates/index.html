@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Predict | The Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-logo">NBA<span>PREDICT</span></div>
+    </nav>
+
+    <!-- HERO + SIMULATOR (combined first section) -->
+    <section class="hero hero--sim" id="simulator">
+        <!-- Decorative background basketball -->
+        <img src="{{ url_for('static', filename='basketball-bg.png') }}" alt="" aria-hidden="true"
+             class="hero-bg-ball">
+
+        <div class="hero-content">
+            <div class="hero-top-row">
+                <div>
+                    <h1 class="hero-title">THE PREDICTION<br>ENGINE</h1>
+                    <p class="hero-sub">Advanced machine learning meets 10-game rolling stats to forecast NBA outcomes before tip-off.</p>
+                </div>
+                <a href="/upcoming" class="hero-cta hero-cta--alt" id="upcoming-games-btn">Upcoming Games →</a>
+            </div>
+
+            <div class="sim-card">
+                <form id="predict-form">
+                    <div class="matchup-grid">
+                        <div class="team-col">
+                            <div class="team-tag">AWAY</div>
+                            <select id="away-team" required>
+                                <option value="" disabled selected>Select Team</option>
+                            </select>
+                        </div>
+                        <div class="at-col">
+                            <div class="at-ring">@</div>
+                        </div>
+                        <div class="team-col">
+                            <div class="team-tag">HOME</div>
+                            <select id="home-team" required>
+                                <option value="" disabled selected>Select Team</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="predict-btn" id="run-btn">
+                        <span class="btn-text">Analyze Matchup</span>
+                        <span class="btn-arrow">→</span>
+                    </button>
+                </form>
+                <div id="error-alert" class="alert hidden"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- STATS STRIP -->
+    <section class="stats-strip reveal">
+        <div class="stat-item"><span class="stat-num">30</span><span class="stat-lbl">Teams Tracked</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num">10</span><span class="stat-lbl">Game Rolling Window</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num">26</span><span class="stat-lbl">Advanced Features</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num">XGB</span><span class="stat-lbl">Model Engine</span></div>
+    </section>
+
+    <!-- RESULTS SECTION -->
+    <section id="results-section" class="section-block hidden">
+        <div class="section-label reveal">02 — PREDICTION OUTPUT</div>
+        <div class="winner-block reveal">
+            <p class="winner-eyebrow">PROJECTED WINNER</p>
+            <h1 id="winner-text" class="winner-name">—</h1>
+            <div class="prob-track">
+                <div class="prob-fill" id="prob-fill"></div>
+            </div>
+            <div class="prob-labels">
+                <span id="away-prob-label" class="prob-end left">—</span>
+                <span id="prob-text" class="prob-center">—%</span>
+                <span id="home-prob-label" class="prob-end right">—</span>
+            </div>
+        </div>
+
+        <div class="kpi-section reveal">
+            <h3 class="kpi-title">KEY PERFORMANCE INDICATORS <span class="kpi-sub">— Last 10 Games</span></h3>
+            <div id="stats-container"></div>
+        </div>
+
+        <!-- Previous Games (H2H history) -->
+        <div id="h2h-home-section" class="h2h-home-section" style="display:none;">
+            <div class="section-label reveal" style="margin-top:4rem;">03 — PREVIOUS GAMES <span class="kpi-sub">— Last 5 Seasons</span></div>
+
+            <div class="h2h-home-record reveal" id="h2h-home-record" style="display:none;">
+                <div class="h2h-rec-card">
+                    <span class="h2h-rec-num accent" id="h2h-t1-wins">—</span>
+                    <span class="h2h-rec-lbl" id="h2h-t1-lbl">Wins</span>
+                </div>
+                <div class="h2h-rec-sep">–</div>
+                <div class="h2h-rec-card">
+                    <span class="h2h-rec-num dim" id="h2h-t2-wins">—</span>
+                    <span class="h2h-rec-lbl" id="h2h-t2-lbl">Wins</span>
+                </div>
+            </div>
+
+            <div class="h2h-home-table-wrap" id="h2h-home-table-wrap">
+                <!-- Loading skeletons -->
+                <div class="h2h-skel"></div>
+                <div class="h2h-skel" style="opacity:0.6"></div>
+                <div class="h2h-skel" style="opacity:0.3"></div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <p>NBA Predict Engine · Powered by XGBoost + Basketball-Reference</p>
+    </footer>
+
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+
